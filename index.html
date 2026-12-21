@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Financeiro Lar+</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="loginForm" class="card">
+    <div class="brand"><span class="logo">L+</span><div><b>CRM Financeiro</b><small>Lar+ Imobiliária · Locação</small></div></div>
+    <h1 id="loginTitulo">Entrar</h1>
+    <label id="lNome" hidden>Nome<input id="nome" autocomplete="name"></label>
+    <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+    <label id="lSenha">Senha<input id="senha" type="password" autocomplete="current-password" minlength="8"></label>
+    <button class="pri" id="btnEntrar">Entrar</button>
+    <p class="msg" id="loginMsg" role="status"></p>
+    <div class="links"><button type="button" class="link" id="toCadastro">Criar acesso</button><button type="button" class="link" id="toEsqueci">Esqueci a senha</button></div>
+  </form>
+</div>
+
+<div id="espera" class="login" hidden>
+  <div class="card"><div class="brand"><span class="logo">L+</span><div><b>CRM Financeiro</b><small>Lar+ Imobiliária</small></div></div>
+  <h1>Acesso aguardando aprovação</h1><p>Seu cadastro foi criado. Um administrador precisa liberar seu acesso em Regras e usuários.</p>
+  <button id="sairEspera">Sair</button></div>
+</div>
+
+<div id="shell" hidden>
+<header>
+  <div class="wrap top">
+    <div class="brand"><span class="logo">L+</span><div><b>CRM Financeiro</b><small>Lar+ Imobiliária · Locação</small></div></div>
+    <label class="mes">Mês de referência <input type="month" id="mes"></label>
+    <div class="user"><span id="userNome"></span><button class="ghost sm" id="sair">Sair</button></div>
+  </div>
+  <nav class="wrap" id="nav">
+    <a href="#geral">Visão geral</a><a href="#repasses">Repasse e NF</a><a href="#cobranca">Cobrança</a><a href="#conquistados">Conquistados e comissões</a><a href="#contas">Contas e despesas</a><a href="#custos">Redução de custos</a><a href="#manutencao">Manutenção</a><a href="#carteira">Carteira</a><a href="#regras">Regras e usuários</a>
+  </nav>
+</header>
+<div class="wrap sync" id="syncBar"></div>
+<main class="wrap" id="app"></main>
+</div>
+
+<dialog id="dlg"><form id="dlgf" method="dialog"></form></dialog>
+<div id="toast" class="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="regras.js"></script>
+<script src="dados.js"></script>
+<script src="app.js"></script>
+<script src="rotulos.js"></script>
+<script src="telas.js"></script>
+</body>
+</html>
