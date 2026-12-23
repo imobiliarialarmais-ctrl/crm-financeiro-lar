@@ -157,7 +157,7 @@
     <div class="bar"><button class="pri" data-a="relRepasse">Copiar relatório para o financeiro</button><button data-a="csvRepasse">Baixar Excel</button>${pode("admin", "financeiro") ? '<button data-a="marcarProntos">Marcar prontos como repassados hoje</button>' : ""}</div>
     <div class="tw"><table class="stack"><thead><tr><th>Cód.</th><th>Vig.</th><th>Imóvel</th><th>Proprietário</th><th>Inquilino</th><th class="n">Aluguel</th><th>Taxa</th><th class="n">Valor taxa</th><th class="n">Desc./acrés.</th><th class="n">A repassar</th><th>Data repasse</th><th>Pagamento do inquilino</th><th>Repasse</th><th>NF</th></tr></thead><tbody>
     ${vis.map((r) => { const ajuste = R.r2(r.creditos - r.descontos - r.manutV); return `<tr class="click" data-rep="${esc(r.l.id)}"><td>${esc(r.l.codigo)}</td><td>${esc(r.l.dia_vencimento)}</td><td>${esc(r.l.imovel)}<small>Imóvel ${esc(r.l.imovel_codigo)}</small></td><td>${esc(r.l.proprietario)}<small>${esc(r.l.proprietario_pix || "")}</small></td><td>${esc(r.l.inquilino)}</td><td class="n">${esc(brl(r.aluguel))}</td><td>${esc(r.taxaTipo)}</td><td class="n">${esc(brl(r.taxa))}</td><td class="n">${ajuste ? esc(brl(ajuste)) : "—"}${r.rep?.descricao_descontos ? `<small>${esc(r.rep.descricao_descontos)}</small>` : ""}${r.manutV ? `<small>manutenção ${esc(brl(r.manutV))}</small>` : ""}</td><td class="n"><b>${esc(brl(r.aRepassar))}</b></td><td>${esc(brAno(r.dataRepasse))}</td>
-      <td>${r.pagto === "pago" ? tag("Pago " + br(r.pagoEm), "ok") : r.pagto === "atrasado" ? tag("Atrasado", "bad") : tag("Vence " + br(r.venc))}</td>
+      <td>${r.pagto === "pago" ? tag("Pago " + br(r.pagoEm), "ok") : r.pagto === "atrasado" ? tag("Atrasado", "bad") : r.pagto === "sem_fatura" ? tag("Sem fatura no Imobzi", "warn") : tag("Vence " + br(r.venc))}</td>
       <td>${r.status === "repassado" ? tag("Repassado " + br(r.rep.repassado_em), "ok") : r.atrasado ? tag("Repasse atrasado", "bad") : tag(rotulo.repasse[r.status], r.status === "pendente" ? "warn" : "")}</td>
       <td>${r.nf === "emitida" ? tag("Emitida" + (r.rep?.nf_numero ? " nº " + r.rep.nf_numero : ""), "ok") : r.nf === "nao_se_aplica" ? tag("Não se aplica") : tag("Pendente", r.pagto === "pago" ? "warn" : "")}</td></tr>`; }).join("") || `<tr><td colspan="14">${vazio("Nenhum contrato neste filtro.")}</td></tr>`}
     </tbody><tfoot><tr><td colspan="5">${vis.length} contratos</td><td class="n">${esc(brl(soma(vis, (r) => r.aluguel)))}</td><td></td><td class="n">${esc(brl(soma(vis, (r) => r.taxa)))}</td><td class="n">${esc(brl(soma(vis, (r) => r.creditos - r.descontos - r.manutV)))}</td><td class="n">${esc(brl(soma(vis, (r) => r.aRepassar)))}</td><td colspan="4">${vis.filter((r) => r.pagto === "pago").length} pagos · ${vis.filter((r) => r.status === "repassado").length} repassados</td></tr></tfoot></table></div>`;
@@ -205,20 +205,21 @@
     <div class="kpis">${kpi("Em atraso", brl(soma(a, (x) => x.c.total)), a.length + " fatura(s) · com multa e juros", "hot")}${kpi("Mais de " + formal + " dias", String(a.filter((x) => x.c.dias > formal).length), "aviso formal / acionar garantia")}${kpi("Contatos registrados", String(D.S.cobrancas.filter((c) => a.some((x) => x.f.id === c.fatura_id)).length), "nas cobranças em aberto")}${kpi("Sem WhatsApp", String(a.filter((x) => !x.l?.inquilino_whatsapp).length), "cadastre no Imobzi")}</div>
     <div class="bar sec"><div class="chips"><button class="chip${!todas ? " on" : ""}" data-filtro="todas">Em atraso</button><button class="chip${todas ? " on" : ""}" data-filtro="todas_cob">Todas do mês</button></div><button data-a="csvCobranca">Baixar Excel</button></div>
     <div class="tw"><table class="stack"><thead><tr><th>Cód.</th><th>Inquilino</th><th>Vencimento</th><th class="n">Dias</th><th class="n">Valor atualizado</th><th>Etapa</th><th>Último contato</th><th></th></tr></thead><tbody>
-    ${lista.map((x) => `<tr><td>${esc(x.l?.codigo || "—")}</td><td>${esc(x.l?.inquilino || "Fatura sem locação")}<small>${esc(x.l?.garantia || "")} · ${x.l?.inquilino_whatsapp ? "WhatsApp " + esc(x.l.inquilino_whatsapp) : "sem WhatsApp"}</small></td><td>${esc(brAno(x.f.vencimento))}</td><td class="n">${R.paga(x.f) ? "—" : x.c.dias}</td><td class="n"><b>${esc(brl(R.paga(x.f) ? x.f.valor : x.c.total))}</b>${!R.paga(x.f) && x.c.dias ? `<small>${esc(brl(x.c.base))} + ${esc(brl(x.c.multa + x.c.juros))}</small>` : ""}</td>
+    ${lista.map((x) => `<tr><td>${esc(x.l?.codigo || "—")}</td><td>${esc(x.l?.inquilino || x.f.pagador || "Fatura sem locação")}<small>${esc(x.l?.imovel || x.f.imovel || "")}${x.l?.garantia ? " · " + esc(x.l.garantia) : ""} · ${x.l?.inquilino_whatsapp || x.f.pagador_whatsapp ? "WhatsApp " + esc(x.l?.inquilino_whatsapp || x.f.pagador_whatsapp) : "sem WhatsApp"}</small></td><td>${esc(brAno(x.f.vencimento))}</td><td class="n">${R.paga(x.f) ? "—" : x.c.dias}</td><td class="n"><b>${esc(brl(R.paga(x.f) ? x.f.valor : x.c.total))}</b>${!R.paga(x.f) && x.c.dias ? `<small>${esc(brl(x.c.base))} + ${esc(brl(x.c.multa + x.c.juros))}</small>` : ""}</td>
       <td>${R.paga(x.f) ? tag("Pago " + br(x.f.pago_em), "ok") : tag(x.c.etapa, x.c.dias > formal ? "bad" : x.c.dias ? "warn" : "")}</td><td>${x.ult ? esc(new Date(x.ult.em).toLocaleDateString("pt-BR")) + `<small>${esc(x.ult.etapa)}</small>` : "nenhum"}</td>
       <td>${R.paga(x.f) ? "" : `<button class="sm pri" data-cobrar="${esc(x.f.id)}">Cobrar</button> `}${x.f.boleto_url && /^https:\/\//.test(x.f.boleto_url) ? `<a href="${esc(x.f.boleto_url)}" target="_blank" rel="noopener">boleto</a>` : ""}</td></tr>`).join("") || `<tr><td colspan="8">${vazio("Nenhum aluguel em atraso.")}</td></tr>`}</tbody></table></div>`;
   };
   function cobrar(fid) {
-    const f = D.S.faturas.find((x) => x.id === fid), l = loc(f.locacao_id), c = R.cobranca(f, D.cfg, hoje());
-    const nome = (l?.inquilino || "").split(" ")[0];
+    const f = D.S.faturas.find((x) => x.id === fid), c = R.cobranca(f, D.cfg, hoje());
+    const lc = loc(f.locacao_id), l = { ...(lc || {}), inquilino: lc?.inquilino || f.pagador || "", imovel: lc?.imovel || f.imovel || "", inquilino_whatsapp: lc?.inquilino_whatsapp || f.pagador_whatsapp || "" };
+    const nome = (l.inquilino || "").split(" ")[0];
     const msgs = {
       "1º aviso": `Olá, ${nome}! Tudo bem? Aqui é da Lar+ Imobiliária. Notamos que o aluguel de ${l?.imovel} com vencimento em ${brAno(f.vencimento)} ainda está em aberto. Valor atualizado: ${brl(c.total)}. Segue o boleto: ${f.boleto_url || ""}. Se já pagou, desconsidere. Obrigado!`,
       "2º aviso": `Olá, ${nome}. Aqui é da Lar+ Imobiliária. O aluguel de ${l?.imovel} está em atraso há ${c.dias} dias (vencimento ${brAno(f.vencimento)}). Valor atualizado com multa e juros: ${brl(c.total)}. Boleto: ${f.boleto_url || ""}. Pedimos a regularização o quanto antes. Podemos ajudar com alguma dúvida?`,
       "aviso formal / garantia": `Prezado(a) ${l?.inquilino}, a Lar+ Imobiliária informa que o aluguel do imóvel ${l?.imovel}, vencido em ${brAno(f.vencimento)}, está em atraso há ${c.dias} dias, no valor atualizado de ${brl(c.total)}. Caso não seja regularizado em 48 horas, acionaremos a garantia do contrato (${l?.garantia || "garantia"}). Boleto: ${f.boleto_url || ""}`,
     };
     form("Cobrar · " + (l?.inquilino || ""), [{ k: "etapa", l: "Etapa", type: "select", opts: Object.keys(msgs), v: c.etapa === "a vencer" ? "1º aviso" : c.etapa }, { k: "mensagem", l: "Mensagem", type: "area", rows: 7, v: msgs[c.etapa] || msgs["1º aviso"] }, { k: "obs", l: "Observação interna", wide: 1 }], async (o) => {
-      await D.salvar("cobrancas", { locacao_id: l?.id || null, fatura_id: f.id, etapa: o.etapa, canal: "whatsapp", mensagem: o.mensagem, obs: o.obs, em: new Date().toISOString() });
+      await D.salvar("cobrancas", { locacao_id: lc?.id || null, fatura_id: f.id, etapa: o.etapa, canal: "whatsapp", mensagem: o.mensagem, obs: o.obs, em: new Date().toISOString() });
       const n = fone(l?.inquilino_whatsapp);
       if (n) window.open(`https://wa.me/${n}?text=${encodeURIComponent(o.mensagem)}`, "_blank", "noopener");
       else toast("Contato registrado. Inquilino sem WhatsApp: copie a mensagem.");
@@ -291,6 +292,8 @@
     $("#app").innerHTML = '<p class="sub">Carregando dados…</p>';
     await D.carregar();
     const mes = $("#mes"); mes.value = st.ym; mes.onchange = () => { if (mes.value) { st.ym = mes.value; render(); } };
+    const irMes = (ym) => { st.ym = ym; mes.value = ym; render(); };
+    $("#mesAnt").onclick = () => irMes(R.ymAdd(st.ym, -1)); $("#mesProx").onclick = () => irMes(R.ymAdd(st.ym, 1)); $("#mesHoje").onclick = () => irMes(hoje().slice(0, 7));
     rota();
   }
   addEventListener("hashchange", rota);

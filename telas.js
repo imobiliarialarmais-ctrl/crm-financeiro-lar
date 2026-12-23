@@ -23,8 +23,17 @@
     <div class="tw"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Cód.</th><th>Imóvel</th><th>Cliente</th><th class="n">Valor</th><th>Captação</th><th>Fechado por</th><th class="n">Comissão</th><th>Paga?</th></tr></thead><tbody>
     ${com.map(({ c, k }) => `<tr class="click" data-conq="${esc(c.id)}"><td>${esc(brAno(c.data))}</td><td>${esc(TIPO[c.tipo])}</td><td>${esc(c.codigo || "")}</td><td>${esc(c.imovel)}</td><td>${esc(c.cliente)}</td><td class="n">${esc(brl(c.valor))}</td><td>${tag(CAPT[c.captacao].split(" ")[0], c.captacao === "imobiliaria" ? "" : "info")} ${esc(c.captacao === "imobiliaria" ? "" : c.captado_por || "")}</td><td>${esc(c.fechado_por || "—")}</td><td class="n">${esc(brl(k.valor))}<small>${esc(k.regra)}</small></td><td>${k.valor ? (c.comissao_paga ? tag("Sim", "ok") : tag("Não", "warn")) : "—"}</td></tr>`).join("") || `<tr><td colspan="10">${vazio("Nenhum contrato neste mês.")}</td></tr>`}</tbody></table></div></div>
     <div class="sec grid2"><div class="card"><h3>Comissões por pessoa</h3>${Object.entries(porPessoa).sort((a, b) => b[1] - a[1]).map(([p, v]) => `<div class="hbar"><span>${esc(p)}</span><div><i style="width:${(v / mx) * 100}%"></i></div><b>${esc(brl(v))}</b></div>`).join("") || vazio("Sem comissões neste mês.")}</div>
-    <div class="card"><h3>Meta de locações (${esc(D.cfg.comissao?.meta_locacoes)} por pessoa)</h3>${metas.length ? `<ul class="lista">${metas.map((m) => `<li><div>${esc(m.pessoa)}<small>${m.locacoes} de ${m.meta} locações</small></div>${m.bateu ? tag("Bateu a meta · bônus " + brl(m.bonus), "ok") : tag("faltam " + (m.meta - m.locacoes))}</li>`).join("")}</ul>` : vazio("Informe quem fechou cada locação.")}</div></div>`;
+    <div class="card"><h3>Meta de locações (${esc(D.cfg.comissao?.meta_locacoes)} por pessoa)</h3>${metas.length ? `<ul class="lista">${metas.map((m) => `<li><div>${esc(m.pessoa)}<small>${m.locacoes} de ${m.meta} locações</small></div>${m.bateu ? tag("Bateu a meta · bônus " + brl(m.bonus), "ok") : tag("faltam " + (m.meta - m.locacoes))}</li>`).join("")}</ul>` : vazio("Informe quem fechou cada locação.")}</div></div>
+    <div class="sec card"><h3>Histórico de comissões · últimos 12 meses</h3><p class="sub" style="margin:0 0 8px">Clique num mês para abrir os contratos e as comissões dele.</p><div class="tw"><table class="stack"><thead><tr><th>Mês</th><th class="n">Contratos</th><th class="n">Aluguéis</th><th class="n">Comissões</th><th class="n">Pagas</th><th class="n">A pagar</th></tr></thead><tbody>${historico().map((h) => `<tr class="click${h.ym === st.ym ? " on" : ""}" data-ym="${h.ym}"><td>${esc(R.ymNome(h.ym))}</td><td class="n">${h.n}</td><td class="n">${esc(brl(h.alug))}</td><td class="n"><b>${esc(brl(h.com))}</b></td><td class="n">${esc(brl(h.pagas))}</td><td class="n">${h.com - h.pagas > 0 ? tag(brl(h.com - h.pagas), "warn") : "—"}</td></tr>`).join("")}</tbody></table></div></div>`;
   };
+  function historico() {
+    return Array.from({ length: 12 }, (_, i) => R.ymAdd(st.ym, -i)).map((ym) => {
+      const C = D.S.conquistados.filter((c) => c.data && c.data.slice(0, 7) === ym);
+      const ks = C.map((c) => ({ c, v: R.comissao(c, D.cfg).valor }));
+      const bonus = soma(R.metas(C, D.cfg), (m) => m.bonus);
+      return { ym, n: C.length, alug: soma(C.filter((c) => c.tipo === "locacao"), (c) => c.valor), com: R.r2(soma(ks, (k) => k.v) + bonus), pagas: soma(ks.filter((k) => k.c.comissao_paga), (k) => k.v) };
+    });
+  }
   function editarConq(c) {
     form(c.id ? "Contrato conquistado · cód. " + (c.codigo || "") : "Novo contrato conquistado", [
       { k: "tipo", l: "Tipo", type: "select", opts: Object.entries(TIPO), v: c.tipo || "locacao" }, { k: "data", l: "Data do fechamento", type: "date", v: c.data || hoje(), req: 1 },
@@ -208,6 +217,7 @@
 
   // ---------- cliques das telas ----------
   document.addEventListener("click", (e) => {
+    const ym = e.target.closest("tr[data-ym]"); if (ym && !ym.closest("dialog")) { st.ym = ym.dataset.ym; $("#mes").value = st.ym; render(); window.scrollTo(0, 0); return; }
     const b = e.target.closest("[data-novoconq],[data-conq],[data-conta],[data-lancar],[data-pagar],[data-copiar],[data-manut],[data-loc],[data-ativo]");
     if (!b || b.closest("dialog")) return;
     const d = b.dataset;

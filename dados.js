@@ -25,7 +25,7 @@
       await Promise.all(TABELAS.map(async (t) => {
         let q = D.sb.from(t).select("*");
         if (t === "sync_log") q = q.order("inicio", { ascending: false }).limit(5);
-        if (t === "faturas") q = q.select("id,locacao_id,competencia,vencimento,valor,valor_pago,pago_em,status,boleto_url");
+        if (t === "faturas") q = q.select("id,locacao_id,competencia,vencimento,valor,valor_pago,pago_em,status,boleto_url,pagador,pagador_whatsapp,imovel");
         if (t === "locacoes") q = q.select("id,codigo,imovel_codigo,imovel,proprietario,proprietario_pix,inquilino,inquilino_whatsapp,aluguel,taxa_adm_pct,taxa_1o_aluguel,dia_vencimento,dia_repasse,garantia,inicio,fim,status,sincronizado_em");
         const { data, error } = await q;
         if (error) throw new Error(t + ": " + error.message);

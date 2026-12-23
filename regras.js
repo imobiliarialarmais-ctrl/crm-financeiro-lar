@@ -47,7 +47,7 @@
     const fat = faturaDoMes(ctx.faturas || [], l.id, ym);
     const hoje = ctx.hoje;
     let pagto = "aberto";
-    if (paga(fat)) pagto = "pago"; else if ((fat?.vencimento || venc) < hoje) pagto = "atrasado";
+    if (paga(fat)) pagto = "pago"; else if (!fat && venc < hoje) pagto = "sem_fatura"; else if ((fat?.vencimento || venc) < hoje) pagto = "atrasado";
     const status = rep?.status || "pendente";
     return {
       l, ym, venc, dataRepasse, grupo, aluguel, taxa, taxaTipo, creditos, descontos, manutV, manut,
