@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 export const json = (b: unknown, status = 200) =>
@@ -14,6 +14,8 @@ export const admin = () =>
 
 // Libera a chamada se vier da rotina agendada (service role) ou de um usuário com um dos papéis.
 export async function autorizar(req: Request, papeis: string[]): Promise<string | null> {
+  const cron = req.headers.get("x-cron-token");
+  if (cron) { const { data } = await admin().rpc("cron_token_valido", { t: cron }); return data === true ? null : "token inválido"; }
   const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return "sem login";
   if (token === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return null;
