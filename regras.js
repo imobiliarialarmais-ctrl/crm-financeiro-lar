@@ -17,7 +17,9 @@
   const ymNome = (ym) => MES[+ym.slice(5, 7) - 1] + " de " + ym.slice(0, 4);
 
   // locação ativa no mês de competência
-  const ativaEm = (l, ym) => (!l.inicio || ymOf(l.inicio) <= ym) && (!l.fim || ymOf(l.fim) >= ym);
+  // contrato encerrado/cancelado no Imobzi não entra do mês atual em diante (o histórico continua pelas datas)
+  const encerrada = (l) => /^(ended|canceled|cancelled|finished)$/.test(l.status || "");
+  const ativaEm = (l, ym) => (!l.inicio || ymOf(l.inicio) <= ym) && (!l.fim || ymOf(l.fim) >= ym) && !(encerrada(l) && ym >= iso(new Date()).slice(0, 7));
 
   // Faturas pagas/abertas: status do Imobzi (paid, pending, overdue, partially_paid, canceled…)
   const paga = (f) => !!f && (f.status === "paid" || !!f.pago_em);
