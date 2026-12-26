@@ -70,6 +70,7 @@
   D.funcao = async (nome, body) => {
     await new Promise((r) => setTimeout(r, 500));
     if (nome === "imobzi-sync") { D.S.sync_log.unshift({ id: uid(), inicio: new Date().toISOString(), fim: new Date().toISOString(), ok: true, contagens: { locacoes: D.S.locacoes.length, faturas: D.S.faturas.length } }); return { ok: true }; }
+    if (body.acao === "contatos") return { ok: true, contatos: [{ db_id: "900", type: "organization", name: "Lar+ Imobiliária" }] };
     if (body.acao === "contas_financeiras") return { ok: true, contas: [{ id: "101", nome: "Conta corrente Lar+" }, { id: "102", nome: "Conta repasses" }] };
     if (body.acao === "lancar") { const c = D.S.contas.find((x) => x.id === body.conta_id); c.imobzi_transacao_id = "demo-" + Math.floor(Math.random() * 9e4); if (c.status === "a_lancar") c.status = "lancada"; return { ok: true }; }
   };

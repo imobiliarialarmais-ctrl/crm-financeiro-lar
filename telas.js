@@ -4,6 +4,9 @@
   const { brl, br, brAno } = R;
   const CATS = ["Aluguel do escritório", "Folha e pró-labore", "Impostos", "Sistemas e software", "Marketing e portais", "Energia, água e internet", "Telefonia", "Contabilidade", "Manutenção do escritório", "Taxas bancárias", "Outros"];
   const CAPT = { imobiliaria: "Imobiliária (sem comissão)", corretor: "Corretor", atendente: "Atendente" };
+  let contatosAchados = [], contasFinAchadas = [];
+  const escolha = { conta: null, contato: "" }; // escolhas ainda não salvas sobrevivem ao redesenho da tela
+  document.addEventListener("change", (e) => { if (e.target.id === "r_conta_fin") escolha.conta = e.target.value; if (e.target.id === "r_contato") escolha.contato = e.target.value; });
   const TIPO = { locacao: "Locação", administracao: "Administração", venda: "Venda" };
 
   // ---------- Contratos conquistados e comissões ----------
@@ -189,15 +192,22 @@
       <label>Aviso formal / garantia após (dias)<input type="number" id="r_aviso_formal_dias" value="${esc(c.cobranca?.aviso_formal_dias)}" ${dis}></label></div>
       ${adm ? '<div class="bar sec"><button class="pri">Salvar regras</button></div>' : ""}</form>
     <div class="card"><h3>Integração com o Imobzi</h3><p class="sub" style="margin:0 0 10px">Locações e faturas são atualizadas sozinhas a cada 3 horas pela API oficial do Imobzi, e também pelo botão "Atualizar agora". O que é lançado aqui (repasses, descontos, NF, cobranças, comissões, contas) nunca é apagado pela atualização.</p>
-      <label>Conta financeira do Imobzi que recebe as despesas<select id="r_conta_fin" ${dis}><option value="">${c.imobzi?.conta_financeira_id ? "Conta " + esc(c.imobzi.conta_financeira_id) : "Escolha…"}</option></select></label>
+      <label>Conta financeira do Imobzi que recebe as despesas<select id="r_conta_fin" ${dis}>${contasFinAchadas.length ? '<option value="">Escolha…</option>' + contasFinAchadas.map((x) => `<option value="${esc(x.id)}"${String(escolha.conta ?? c.imobzi?.conta_financeira_id) === x.id ? " selected" : ""}>${esc(x.nome || x.id)}</option>`).join("") : `<option value="">${c.imobzi?.conta_financeira_id ? esc(c.imobzi.conta_financeira_nome || "Conta " + c.imobzi.conta_financeira_id) : "Escolha…"}</option>`}</select></label>
       ${adm ? '<div class="bar" style="margin-top:8px"><button data-a="buscarContasFin" type="button">Buscar contas no Imobzi</button></div>' : ""}
+      <label style="margin-top:10px">Contato padrão no Imobzi (para quem a despesa é paga quando o fornecedor não for encontrado)<select id="r_contato" ${dis}>${contatosAchados.length ? '<option value="">Escolha…</option>' + contatosAchados.map((x, i) => `<option value="${i}"${escolha.contato === String(i) ? " selected" : ""}>${esc(x.name || x.db_id)}</option>`).join("") : `<option value="">${c.imobzi?.contato_padrao?.name ? esc(c.imobzi.contato_padrao.name) : "Nenhum"}</option>`}</select></label>
+      ${adm ? '<div class="bar" style="margin-top:8px"><input type="search" id="r_contato_busca" placeholder="Nome do contato no Imobzi (ex.: Lar+ Imobiliária)"><button data-a="buscarContatoImobzi" type="button">Buscar</button></div>' : ""}
       <label class="ck"><input type="checkbox" id="r_lancar" ${c.imobzi?.lancar_despesas ? "checked" : ""} ${dis}>Ao cadastrar uma conta, já marcar "Lançar no Imobzi"</label>
       <h3 class="sec">Últimas atualizações</h3>${s.length ? `<ul class="lista">${s.map((x) => `<li><div>${esc(new Date(x.inicio).toLocaleString("pt-BR"))}<small>${x.ok ? esc(`${x.contagens?.locacoes ?? 0} locações · ${x.contagens?.faturas ?? 0} faturas`) : esc(x.mensagem || "em andamento")}</small></div>${x.ok ? tag("ok", "ok") : x.ok === false ? tag("falhou", "bad") : tag("rodando")}</li>`).join("")}</ul>` : vazio("Nenhuma atualização ainda.")}</div></div>
     ${adm ? `<div class="sec card"><h3>Usuários</h3><p class="sub">Quem cria acesso entra bloqueado até um administrador liberar. Financeiro altera repasses e contas; atendente registra cobranças, conquistados e manutenção; leitura só consulta.</p><div class="tw"><table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Acesso</th></tr></thead><tbody>${D.S.perfis.map((p) => `<tr><td>${esc(p.nome)}</td><td>${esc(p.email)}</td><td><select data-papel="${esc(p.id)}" ${p.id === D.perfil.id ? "disabled" : ""}>${Object.entries(PAP).map(([k, v]) => `<option value="${k}"${p.papel === k ? " selected" : ""}>${v}</option>`).join("")}</select></td><td>${p.id === D.perfil.id ? tag("você", "info") : `<button class="sm${p.ativo ? "" : " pri"}" data-ativo="${esc(p.id)}">${p.ativo ? "Bloquear" : "Liberar acesso"}</button>`}</td></tr>`).join("")}</tbody></table></div></div>` : ""}`;
   };
+  A.buscarContatoImobzi = () => tentar(async () => {
+    const r = await D.funcao("imobzi-despesa", { acao: "contatos", texto: $("#r_contato_busca").value });
+    contatosAchados = r.contatos;
+    toast(r.contatos.length ? r.contatos.length + " contato(s) encontrados. Escolha e salve as regras." : "Nenhum contato com esse nome no Imobzi.");
+  });
   A.buscarContasFin = () => tentar(async () => {
     const r = await D.funcao("imobzi-despesa", { acao: "contas_financeiras" });
-    const sel = $("#r_conta_fin"); sel.innerHTML = '<option value="">Escolha…</option>' + r.contas.map((c) => `<option value="${esc(c.id)}"${String(D.cfg.imobzi?.conta_financeira_id) === c.id ? " selected" : ""}>${esc(c.nome || c.id)}</option>`).join("");
+    contasFinAchadas = r.contas;
     toast(r.contas.length + " contas encontradas no Imobzi. Escolha e salve as regras.");
   });
   document.addEventListener("submit", (e) => {
@@ -207,7 +217,8 @@
       await D.salvar("config", { chave: "comissao", valor: { atendente_valor: n("atendente_valor"), corretor_pct: n("corretor_pct"), meta_locacoes: n("meta_locacoes"), bonus_meta: n("bonus_meta") } });
       await D.salvar("config", { chave: "repasse", valor: { dias_apos_vencimento: n("dias_apos_vencimento"), taxa_aniversario_pct: n("taxa_aniversario_pct"), cobrar_aniversario: $("#r_cobrar_aniversario").checked } });
       await D.salvar("config", { chave: "cobranca", valor: { multa_pct: n("multa_pct"), juros_mes_pct: n("juros_mes_pct"), aviso_formal_dias: n("aviso_formal_dias") } });
-      await D.salvar("config", { chave: "imobzi", valor: { conta_financeira_id: $("#r_conta_fin").value || D.cfg.imobzi?.conta_financeira_id || null, lancar_despesas: $("#r_lancar").checked } });
+      const iCt = $("#r_contato").value;
+      await D.salvar("config", { chave: "imobzi", valor: { ...(D.cfg.imobzi || {}), conta_financeira_id: $("#r_conta_fin").value || D.cfg.imobzi?.conta_financeira_id || null, conta_financeira_nome: (contasFinAchadas.find((x) => x.id === $("#r_conta_fin").value) || {}).nome || D.cfg.imobzi?.conta_financeira_nome || null, contato_padrao: iCt !== "" && contatosAchados[+iCt] ? contatosAchados[+iCt] : D.cfg.imobzi?.contato_padrao || null, lancar_despesas: $("#r_lancar").checked } });
     }, "Regras salvas");
   });
   document.addEventListener("change", (e) => {
